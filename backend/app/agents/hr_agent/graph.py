@@ -21,6 +21,7 @@ from backend.app.agents.hr_agent.nodes import (
     generate_welcome_message_node,
     reject_leave_node,
     retrieve_leave_policy_node,
+    answer_policy_query_node,
     unknown_intent_node,
 )
 from backend.app.agents.hr_agent.state import HRAgentState
@@ -34,26 +35,13 @@ def _route_by_workflow(state: HRAgentState) -> str:
 
 def _route_by_leave_decision(state: HRAgentState) -> str:
     """Conditional-edge selector: reads the decision made by
-    evaluate_leave_request_node and picks the approve or reject branch.
-    Defaults to "rejected" (manual review) for any unrecognized value so a
-    future change to the decision logic can't dead-end the graph."""
+    evaluate_leave_request_node and picks the approve or reject branch."""
     decision = state.get("leave_decision")
     return decision if decision in ("approved", "rejected") else "rejected"
 
 
 def build_hr_graph():
-    """Build and compile the HR Agent graph.
-
-    Flow:
-        classify_intent
-            -> onboarding branch: extract_employee_details -> generate_welcome_message
-               -> generate_onboarding_checklist -> END
-            -> leave_request branch: extract_leave_details -> retrieve_leave_policy
-               -> evaluate_leave_request
-                   -> approved -> approve_leave -> END
-                   -> rejected -> reject_leave -> END
-            -> unknown branch: unknown_intent -> END
-    """
+    """Build and compile the HR Agent graph."""
     graph = StateGraph(HRAgentState)
 
     graph.add_node("classify_intent", classify_intent_node)
@@ -70,6 +58,9 @@ def build_hr_graph():
     graph.add_node("approve_leave", approve_leave_node)
     graph.add_node("reject_leave", reject_leave_node)
 
+    # Policy Query RAG branch
+    graph.add_node("answer_policy_query", answer_policy_query_node)
+
     # Fallback branch
     graph.add_node("unknown_intent", unknown_intent_node)
 
@@ -81,6 +72,7 @@ def build_hr_graph():
         {
             "onboarding": "extract_employee_details",
             "leave_request": "extract_leave_details",
+            "policy_query": "answer_policy_query",
             "unknown": "unknown_intent",
         },
     )
@@ -103,6 +95,9 @@ def build_hr_graph():
     )
     graph.add_edge("approve_leave", END)
     graph.add_edge("reject_leave", END)
+
+    # Policy Query branch wiring
+    graph.add_edge("answer_policy_query", END)
 
     # Fallback branch wiring
     graph.add_edge("unknown_intent", END)

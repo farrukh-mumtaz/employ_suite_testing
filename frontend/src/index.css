@@ -1,0 +1,239 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Default Theme matching Reference Image "Catalog" */
+  --bg-main: #F0F4F4;
+  --bg-sidebar: #00332E;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F6FAF9;
+  --border-color: #E2E9E8;
+  --border-subtle: #EDF3F2;
+  
+  --text-main: #112624;
+  --text-muted: #4F6B66;
+  --text-dim: #8BA6A1;
+  
+  --shadow-card: 0 4px 16px rgba(0, 51, 46, 0.04);
+  --shadow-sidebar: 4px 0 20px rgba(0, 0, 0, 0.15);
+  
+  --primary-accent: #00564D;
+  --primary-accent-light: #0A7A6D;
+  --brand-cyan: #00A896;
+  --brand-yellow: #EAB308;
+  --brand-coral: #F43F5E;
+  --emerald-accent: #10B981;
+  --rose-accent: #F43F5E;
+  
+  --active-nav-bg: #0E4741;
+  --active-nav-text: #FFFFFF;
+  --input-bg: #F5F8F8;
+  --pill-bg: #E6EEEE;
+  --pill-border: #D1DFDD;
+
+  --hero-card-bg: #00564D;
+  --hero-card-text: #FFFFFF;
+}
+
+:root[data-theme="dark"], html[data-theme="dark"], body[data-theme="dark"] {
+  /* Harmonized Dark Emerald/Teal Theme */
+  --bg-main: #0B1716;
+  --bg-sidebar: #05100F;
+  --bg-card: #122321;
+  --bg-card-hover: #192F2C;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.04);
+  
+  --text-main: #FFFFFF;
+  --text-muted: #8AA8A2;
+  --text-dim: #5D7A75;
+  
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.3);
+  --shadow-sidebar: 4px 0 20px rgba(0, 0, 0, 0.25);
+  
+  --primary-accent: #00A896;
+  --primary-accent-light: #02C39A;
+  --brand-cyan: #02C39A;
+  --brand-yellow: #FACC15;
+  --brand-coral: #FB7185;
+  --emerald-accent: #10B981;
+  --rose-accent: #FB7185;
+  
+  --active-nav-bg: #1B3835;
+  --active-nav-text: #FFFFFF;
+  --input-bg: #0E1D1B;
+  --pill-bg: #1A312E;
+  --pill-border: rgba(255, 255, 255, 0.1);
+
+  --hero-card-bg: #00453E;
+  --hero-card-text: #FFFFFF;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-main);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--text-dim);
+  border-radius: 4px;
+}
+
+/* Card Styling matching Reference Image "Catalog" */
+.ref-card {
+  background: var(--bg-card);
+  border-radius: 20px;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-card);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.ref-card-hover:hover {
+  background: var(--bg-card-hover);
+}
+
+/* Hero Featured Card (matching "Campaign overview" card in reference image) */
+.ref-card-hero {
+  background: var(--hero-card-bg);
+  color: var(--hero-card-text);
+  border-radius: 20px;
+  border: none;
+  box-shadow: 0 8px 24px rgba(0, 86, 77, 0.2);
+}
+
+/* Form Inputs & Controls */
+.ref-input {
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  color: var(--text-main);
+  padding: 0.75rem 1.25rem;
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ref-input:focus {
+  border-color: var(--primary-accent);
+}
+
+/* Pill Toggle & Badges */
+.ref-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--pill-bg);
+  color: var(--text-muted);
+  border: 1px solid var(--pill-border);
+}
+
+.badge-green {
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.badge-yellow {
+  color: #EAB308;
+  background: rgba(234, 179, 8, 0.12);
+  border: 1px solid rgba(234, 179, 8, 0.25);
+}
+
+.badge-red {
+  color: #F43F5E;
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.25);
+}
+
+.badge-blue {
+  color: #00A896;
+  background: rgba(0, 168, 150, 0.12);
+  border: 1px solid rgba(0, 168, 150, 0.25);
+}
+
+/* Button styles matching reference */
+.ref-btn {
+  background: var(--primary-accent);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 18px;
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: opacity 0.2s ease, transform 0.1s ease;
+}
+
+.ref-btn:hover {
+  opacity: 0.92;
+}
+
+.ref-btn-secondary {
+  background: var(--pill-bg);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+
+.ref-btn-secondary:hover {
+  background: var(--bg-card-hover);
+}
+
+/* Layout container */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar-container {
+  width: 260px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.75rem 0.85rem;
+  box-shadow: var(--shadow-sidebar);
+  z-index: 10;
+  transition: background-color 0.25s ease;
+}
+
+.content-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.page-wrapper {
+  padding: 1.75rem 2.25rem;
+  max-width: 1450px;
+  width: 100%;
+  margin: 0 auto;
+}

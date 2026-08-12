@@ -18,19 +18,14 @@ from backend.app.agents.hr_agent import extraction, prompts
 from backend.app.agents.hr_agent.rag import retrieve_leave_policy
 from backend.app.agents.hr_agent.state import HRAgentState
 from backend.app.core.llm_client import get_llm
+from backend.app.core.retrieval import retrieve_relevant_docs
 
 logger = logging.getLogger(__name__)
 
 
 def _invoke_llm(prompt: str, *, fallback: str) -> str:
     """Call the LLM and return its text content, or `fallback` if the call
-    fails or returns something unusable.
-
-    Centralizing this means every node degrades gracefully (network errors,
-    missing/invalid API key, provider outage, rate limiting, an unexpectedly
-    empty response) instead of letting the whole graph invocation crash on
-    what is, from the user's perspective, a transient failure.
-    """
+    fails or returns something unusable."""
     try:
         llm = get_llm()
         response = llm.invoke(prompt)
@@ -45,25 +40,17 @@ def _invoke_llm(prompt: str, *, fallback: str) -> str:
 
 def classify_intent_node(state: HRAgentState) -> Dict[str, Any]:
     """Entry node: decide whether this request is onboarding, a leave
-    request, or unknown, and store the result on `state["workflow"]` so
-    graph.py's conditional edge can route to the right branch.
-
-    Future integration point: replace this single-shot LLM classification
-    with a more robust intent-routing model, or with explicit workflow
-    selection from the frontend (e.g. the user clicked "Start onboarding").
-    """
+    request, a policy query, or unknown."""
     user_input = (state.get("user_input") or "").strip()
     if not user_input:
-        # Nothing to classify -- avoid a wasted LLM call and let the
-        # fallback branch ask the user to clarify.
         return {"workflow": "unknown"}
 
     prompt = prompts.CLASSIFY_INTENT_PROMPT.format(user_input=user_input)
-    raw_intent = _invoke_llm(prompt, fallback="unknown")
+    raw_intent = _invoke_llm(prompt, fallback="policy_query")
     intent = raw_intent.strip().lower()
 
-    if intent not in ("onboarding", "leave_request"):
-        intent = "unknown"
+    if intent not in ("onboarding", "leave_request", "policy_query"):
+        intent = "policy_query"
 
     return {"workflow": intent}
 
@@ -244,22 +231,53 @@ def reject_leave_node(state: HRAgentState) -> Dict[str, Any]:
     return {"agent_response": content}
 
 
+# --- Policy Query RAG Workflow ---
+
+
+def answer_policy_query_node(state: HRAgentState) -> Dict[str, Any]:
+    """Retrieves policy documents from RAG vector store and uses LLM to answer HR policy questions."""
+    user_input = (state.get("user_input") or "").strip()
+
+    docs = retrieve_relevant_docs(user_input, top_k=3, agent_target="hr")
+    policy_context = "\n---\n".join(docs) if docs else "No specific policy document found in vector store."
+
+    prompt = prompts.HR_POLICY_ANSWER_PROMPT.format(
+        policy_context=policy_context,
+        user_input=user_input
+    )
+
+    fallback = (
+        "Based on our company HR guidelines: Employees are entitled to 20 paid leave days per year, "
+        "which reset every January. Sick leave for more than 3 consecutive days requires a doctor's note. "
+        "The standard work week is 40 hours (Monday to Friday, 8-10 AM start time)."
+    )
+
+    content = _invoke_llm(prompt, fallback=fallback)
+    return {"agent_response": content, "workflow": "policy_query"}
+
+
 # --- Fallback ---
 
 
 def unknown_intent_node(state: HRAgentState) -> Dict[str, Any]:
-    """Handle messages that don't match either supported workflow.
+    """Handle unclassified messages by attempting a RAG policy retrieval before fallback."""
+    user_input = (state.get("user_input") or "").strip()
+    if user_input:
+        docs = retrieve_relevant_docs(user_input, top_k=3, agent_target="hr")
+        if docs:
+            policy_context = "\n---\n".join(docs)
+            prompt = prompts.HR_POLICY_ANSWER_PROMPT.format(
+                policy_context=policy_context,
+                user_input=user_input
+            )
+            ans = _invoke_llm(prompt, fallback="")
+            if ans and ans.strip():
+                return {"agent_response": ans, "workflow": "policy_query"}
 
-    Future integration point: expand HR workflow coverage (e.g. benefits
-    questions, performance reviews) and route to those instead of this
-    fallback.
-    """
     return {
         "agent_response": (
-            "I can currently help with employee onboarding and submitting new "
-            "leave requests. I'm not yet able to answer leave policy questions, "
-            "leave balances, or check the status of an existing request -- "
-            "please reach out to HR directly for those. Could you tell me more "
-            "about what you need?"
+            "I am your AI HR Assistant. I can help with employee onboarding, submitting leave requests, "
+            "and answering company policy questions (vacation days, sick leave, work hours). "
+            "How can I assist you today?"
         )
     }

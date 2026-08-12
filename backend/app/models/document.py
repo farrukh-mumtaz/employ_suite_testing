@@ -8,6 +8,7 @@ from datetime import datetime
 class Document(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     content: str  # the actual text of the document chunk
-    source: str = Field(default="sample")  # where this doc came from (e.g. "hr_policy.txt")
+    source: str = Field(default="sample", index=True)  # where this doc came from (e.g. "hr_policy.txt")
+    agent_target: str = Field(default="all", index=True)  # target agent: "all", "hr", "sales", "support", "marketing"
     embedding: list[float] = Field(sa_column=Column(Vector(1024)))  # the embedding vector
     created_at: datetime = Field(default_factory=datetime.utcnow)

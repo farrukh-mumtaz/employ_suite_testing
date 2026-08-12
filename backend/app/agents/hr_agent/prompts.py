@@ -11,15 +11,22 @@ Respond with exactly one word, lowercase, no punctuation:
 - "onboarding" if the message is about onboarding a new employee, setting up
   a new hire, first-day preparation, etc.
 - "leave_request" ONLY if the employee is actively submitting a NEW request
-  for time off (sick leave, vacation, parental leave, etc.) -- for example,
-  giving or asking to give specific dates/leave type for an absence.
-- "unknown" for everything else, INCLUDING general questions about leave
-  policy (e.g. "what's the parental leave policy?"), questions about
-  remaining leave balance, or checking the status of an already-submitted
-  request. There is no dedicated workflow for those yet, so they must not be
-  classified as "leave_request" even though they mention leave.
+  for time off (sick leave, vacation, parental leave, etc.) with specific dates/leave type for an absence.
+- "policy_query" if the user is asking questions about company policies, leave policy rules, vacation allowances, remote work, employee handbook, benefits, working hours, or general HR inquiries.
+- "unknown" for anything completely unrelated to HR.
 
 User message:
+{user_input}
+"""
+
+HR_POLICY_ANSWER_PROMPT = """You are an intelligent, helpful AI HR Assistant.
+Answer the employee's question accurately and professionally using the company policy documents retrieved below.
+If the policy context provides specific details (e.g. 20 days leave, 40 hour work week, 3-day doctor's note requirement), include those facts clearly in your answer.
+
+Relevant Company Policy Context:
+{policy_context}
+
+Employee Question:
 {user_input}
 """
 

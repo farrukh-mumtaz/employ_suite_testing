@@ -1,6 +1,7 @@
 from functools import lru_cache
+from typing import Optional
 
-from sqlmodel import Session, select
+from sqlmodel import Session, select, or_
 from backend.app.db.database import engine
 from backend.app.models.document import Document
 from backend.app.core.embeddings import embed_text
@@ -17,32 +18,28 @@ def _cosine_similarity(a: list[float], b: list[float]) -> float:
     return dot / (norm_a * norm_b)
 
 
-# This cache stores results for repeated queries, so identical questions don't
-# re-run the embedding model or hit the database again. maxsize=100 keeps the
-# 100 most recent unique queries cached.
 @lru_cache(maxsize=100)
-def _cached_retrieve(query: str, top_k: int) -> tuple:
+def _cached_retrieve(query: str, top_k: int, agent_target: Optional[str] = None) -> tuple:
     query_embedding = embed_text(query)
 
     with Session(engine) as session:
+        statement = select(Document)
+        if agent_target and agent_target != "all":
+            statement = statement.where(
+                or_(
+                    Document.agent_target == agent_target,
+                    Document.agent_target == "all",
+                    Document.agent_target.is_(None)
+                )
+            )
+
         if engine.dialect.name == "postgresql":
-            # Real pgvector similarity search via the `<=>` cosine-distance
-            # operator -- the production path, unchanged.
             results = session.exec(
-                select(Document)
-                .order_by(Document.embedding.cosine_distance(query_embedding))
-                .limit(top_k)
+                statement.order_by(Document.embedding.cosine_distance(query_embedding)).limit(top_k)
             ).all()
-            # Returning a tuple (not a list) because lru_cache requires hashable/consistent return types
             return tuple(doc.content for doc in results)
 
-        # Non-Postgres dialects (SQLite, used for local dev/tests) have no
-        # equivalent to pgvector's `<=>` operator -- it's Postgres-specific
-        # SQL syntax that SQLite's parser rejects outright. Fall back to
-        # computing cosine similarity in Python over every row instead. This
-        # is only meant for small local datasets; production always runs on
-        # Postgres and takes the branch above.
-        documents = session.exec(select(Document)).all()
+        documents = session.exec(statement).all()
         scored = sorted(
             documents,
             key=lambda doc: _cosine_similarity(doc.embedding, query_embedding),
@@ -51,7 +48,12 @@ def _cached_retrieve(query: str, top_k: int) -> tuple:
         return tuple(doc.content for doc in scored[:top_k])
 
 
-# Given a user's question, finds the most relevant documents from the vector database.
-# Uses caching so repeated identical queries are instant.
-def retrieve_relevant_docs(query: str, top_k: int = 3) -> list[str]:
-    return list(_cached_retrieve(query, top_k))
+def retrieve_relevant_docs(query: str, top_k: int = 3, agent_target: Optional[str] = None) -> list[str]:
+    """Given a user's question, finds the most relevant documents from the vector database."""
+    return list(_cached_retrieve(query, top_k, agent_target))
+
+
+def clear_knowledge_cache():
+    """Invalidates the LRU retrieval cache when new documents are uploaded or deleted."""
+    _cached_retrieve.cache_clear()
+
